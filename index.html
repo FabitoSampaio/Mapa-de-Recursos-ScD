@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapa de Recursos Sociais – Concelho de Santa Comba Dão</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;color:#1f2937}
+body{display:flex;flex-direction:column;background:#f3f6f8}
+#topbar{background:linear-gradient(135deg,#005858,#0f766e);color:#fff;padding:14px 18px;display:flex;gap:14px;align-items:center;box-shadow:0 4px 20px rgba(0,0,0,.10);z-index:1000}
+#topbar .badge{width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:24px;flex:0 0 auto}
+#topbar h1{font-size:20px;line-height:1.1;margin:0 0 4px}
+#topbar p{margin:0;font-size:12px;opacity:.9}
+#main{display:flex;flex:1;min-height:0}
+#sidebar{width:360px;max-width:44vw;background:#fbfcfd;border-right:1px solid #dbe4ea;display:flex;flex-direction:column}
+#search-wrap{padding:12px;border-bottom:1px solid #e2e8f0;background:#fff}
+#search{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:12px;font-size:14px;outline:none}
+#search:focus{border-color:#0f766e;box-shadow:0 0 0 4px rgba(15,118,110,.10)}
+#filters{padding:10px 10px 8px;display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid #e2e8f0;background:#fff}
+.chip{font-size:12px;padding:7px 10px;border-radius:999px;border:1px solid #d0d7de;cursor:pointer;user-select:none;transition:.15s}
+.chip.active{color:#fff;border-color:transparent;font-weight:700}
+#list{overflow:auto;flex:1;padding:8px}
+.item{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:12px 12px 10px;margin-bottom:8px;cursor:pointer;box-shadow:0 2px 10px rgba(15,23,42,.03)}
+.item:hover{border-color:#94a3b8;transform:translateY(-1px)}
+.item-title{display:flex;gap:9px;align-items:flex-start;font-weight:700;font-size:14px;line-height:1.25}
+.item-title .emoji{font-size:19px;line-height:1;flex:0 0 auto}
+.item-meta{margin-top:6px;font-size:12px;color:#64748b;line-height:1.35}
+.item-hours{margin-top:8px;font-size:12px;color:#0f766e;font-weight:700}
+#count-bar{padding:8px 12px;font-size:12px;color:#475569;border-top:1px solid #e2e8f0;background:#fff}
+#map{flex:1;min-width:0}
+#info-panel{width:380px;max-width:42vw;background:#fff;border-left:1px solid #dbe4ea;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .2s ease;position:relative}
+#info-panel.open{transform:translateX(0)}
+#info-header{padding:16px 16px 10px;border-bottom:1px solid #e5e7eb;background:#fff;position:relative}
+#info-close{position:absolute;right:12px;top:12px;border:none;background:#e5e7eb;border-radius:999px;width:30px;height:30px;cursor:pointer;font-size:18px}
+#info-title{font-size:18px;font-weight:800;line-height:1.25;padding-right:34px}
+#info-section{margin-top:6px;font-size:12px;color:#64748b;font-weight:600}
+#info-body{overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card{border:1px solid #e5e7eb;border-radius:16px;padding:12px 14px;background:#fcfdfd}
+.label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#64748b;font-weight:700;margin-bottom:4px}
+.value{font-size:14px;line-height:1.5;color:#1f2937;white-space:pre-line}
+.value a{color:#0f766e;text-decoration:none;word-break:break-word}
+.value a:hover{text-decoration:underline}
+.hours-box{background:#ecfeff;border:1px solid #a5f3fc}
+.hours-box .value{font-weight:800;color:#155e75}
+.maps-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 13px;background:#0f766e;color:white!important;border-radius:12px;font-weight:700;text-decoration:none;box-shadow:0 4px 12px rgba(15,118,110,.18)}
+.maps-btn.secondary{background:#334155}
+.legend{position:absolute;bottom:14px;right:14px;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border:1px solid #e5e7eb;border-radius:16px;padding:10px 12px;z-index:800;max-width:260px;box-shadow:0 4px 14px rgba(15,23,42,.08)}
+.legend h3{margin:0 0 8px;font-size:13px}
+.legend-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:12px}
+.legend-grid div{display:flex;align-items:center;gap:6px}
+.marker-pin{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.18);border:2px solid #fff}
+.marker-pin span{transform:rotate(45deg);font-size:17px;line-height:1}
+.leaflet-popup-content-wrapper{border-radius:16px}
+.leaflet-popup-content{margin:12px 14px;min-width:210px}
+.popup-title{font-weight:800;margin-bottom:6px;line-height:1.25}
+.popup-meta{font-size:12px;color:#475569;line-height:1.4}
+.popup-hours{font-size:12px;color:#0f766e;font-weight:700;margin-top:6px}
+@media (max-width: 980px) {
+  #sidebar{width:320px}
+  #info-panel{position:absolute;right:0;top:76px;bottom:0;max-width:92vw;width:380px;z-index:1200;box-shadow:-10px 0 24px rgba(15,23,42,.12)}
+}
+@media (max-width: 760px) {
+  #main{flex-direction:column}
+  #sidebar{width:100%;max-width:none;max-height:42vh;border-right:none;border-bottom:1px solid #dbe4ea}
+  #map{min-height:58vh}
+  .legend{display:none}
+  #info-panel{top:auto;bottom:0;left:0;right:0;width:100%;max-width:none;height:62vh;transform:translateY(100%);border-left:none;border-top:1px solid #dbe4ea}
+  #info-panel.open{transform:translateY(0)}
+}
+</style>
+</head>
+<body>
+<div id="topbar">
+  <div class="badge">🗺️</div>
+  <div>
+    <h1>Mapa de Recursos Sociais</h1>
+    <p>Concelho de Santa Comba Dão · março 2026 · contactos, websites e horários quando disponíveis</p>
+  </div>
+</div>
+<div id="main">
+  <aside id="sidebar">
+    <div id="search-wrap"><input id="search" type="text" placeholder="Pesquisar entidade, freguesia ou serviço…"></div>
+    <div id="filters"></div>
+    <div id="list"></div>
+    <div id="count-bar"></div>
+  </aside>
+  <div id="map"></div>
+  <aside id="info-panel">
+    <div id="info-header">
+      <button id="info-close" aria-label="Fechar">×</button>
+      <div id="info-title">Seleciona um recurso</div>
+      <div id="info-section">Clica num ponto do mapa ou num cartão da lista.</div>
+    </div>
+    <div id="info-body">
+      <div class="card"><div class="value">Esta versão usa as 64 entradas do mapeamento e apresenta cada valência em separado quando aplicável.</div></div>
+    </div>
+  </aside>
+</div>
+<div class="legend">
+  <h3>Legenda</h3>
+  <div class="legend-grid">
+    <div>🏥 Saúde</div>
+    <div>🎓 Educação</div>
+    <div>🤝 Ação Social / IPSS</div>
+    <div>🚓 Segurança e Proteção</div>
+    <div>💼 Emprego / Formação</div>
+    <div>🏛️ Autarquia / Serviços Públicos</div>
+    <div>🎭 Cultura / Desporto / Associações</div>
+  </div>
+</div>
+
+<script>
+const ENTITIES = [{"name": "Centro de Saúde / USF Rio Dão", "address": "Bairro Social, 15\n3440-332 Santa Comba Dão", "phone": "232 880 840", "email": "usfriodao@arsc.min-saude.pt", "description": "Cuidados de saúde primários: medicina de família, enfermagem, vacinação, saúde materna e infantil. Consulta ao domicílio.", "hours": null, "lat": 40.406856, "lon": -8.132118, "website": "https://bicsp.min-saude.pt/pt/biufs/2/20022/2181491/Pages/default.aspx", "sectionNum": 1, "sectionName": "Saúde", "icon": "🏥", "color": "#E53E3E", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Farmácia Carrilho (Santa Comba)", "address": "Av. Dr. Sá Carneiro, 72\n3440-324 Santa Comba Dão", "phone": "232 244 638", "email": null, "description": "Farmácia no centro da vila. Dispensa de medicamentos, dermofarmácia, medição de tensão e glicemia.", "hours": null, "lat": 40.397696, "lon": -8.1312, "website": "https://cm-santacombadao.pt/menu/290/farmacias-de-servico", "sectionNum": 1, "sectionName": "Saúde", "icon": "🏥", "color": "#E53E3E", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Farmácia Vasco da Gama", "address": "Av. Vasco da Gama, 4\n3440-326 Santa Comba Dão", "phone": "232 890 402", "email": null, "description": "Farmácia com horário alargado. Medição de peso, IMC, tensão arterial e aconselhamento farmacêutico.", "hours": null, "lat": 40.406817, "lon": -8.128804, "website": "https://cm-santacombadao.pt/menu/290/farmacias-de-servico", "sectionNum": 1, "sectionName": "Saúde", "icon": "🏥", "color": "#E53E3E", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Farmácia Monteiro", "address": "Av. General Humberto Delgado, 12\n3440-325 Santa Comba Dão", "phone": "232 891 238", "email": null, "description": "Farmácia no centro urbano. Dispensa de medicamentos e produtos de saúde e bem-estar.", "hours": null, "lat": 40.399508, "lon": -8.129702, "website": "https://cm-santacombadao.pt/menu/290/farmacias-de-servico", "sectionNum": 1, "sectionName": "Saúde", "icon": "🏥", "color": "#E53E3E", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Farmácia Sales Mano", "address": "Bairro Pinhal Novo, 24 - Rojão Grande\n3440-607 Vimieiro", "phone": "232 891 158", "email": "encomendas@farmaciasalesmano.pt", "description": "Farmácia de proximidade para as freguesias de Óvoa/Vimieiro e SJ Areias. Entrega ao domicílio no concelho.", "hours": null, "lat": 40.384904, "lon": -8.104073, "website": "https://cm-santacombadao.pt/menu/290/farmacias-de-servico", "sectionNum": 1, "sectionName": "Saúde", "icon": "🏥", "color": "#E53E3E", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Escola Secundária de Santa Comba Dão (Sede AESCD – 3.º Ciclo e Sec.)", "address": "Av. da Escola Secundária, 1\n3440-321 Santa Comba Dão", "phone": "232 880 050", "email": "aescd@escolas-santacombadao.pt", "description": "Escola sede do AESCD. 7.º ao 12.º ano – Científico-Humanístico (Ciências e Tecnologias, Línguas e Humanidades, Artes Visuais, Ciências Socioeconómicas) e Cursos Profissionais. Psicologia e orientação vocacional.", "hours": null, "lat": 40.40738, "lon": -8.129967, "website": "https://www.escolas-santacombadao.pt", "sectionNum": 2, "sectionName": "Educação", "icon": "🎓", "color": "#3182CE", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Escola Básica 2,3 de Santa Comba Dão (2.º Ciclo – 5.º e 6.º anos)", "address": "Av. Dr. Sá Carneiro\n3440-324 Santa Comba Dão", "phone": "232 899 200", "email": "aescd@escolas-santacombadao.pt", "description": "Escola de 2.º ciclo (5.º e 6.º ano). Integra o Agrupamento AESCD. Apoios educativos, desporto escolar e biblioteca escolar.", "hours": null, "lat": 40.4056, "lon": -8.1308, "website": "https://www.escolas-santacombadao.pt", "sectionNum": 2, "sectionName": "Educação", "icon": "🎓", "color": "#3182CE", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Centro Escolar do Centro (1.º Ciclo + JI) – Área: SCD, Couto do Mosteiro, Vimieiro", "address": "Quinta da Regucha\n3440-303 Santa Comba Dão", "phone": "232 880 533", "email": "aescd@escolas-santacombadao.pt", "description": "Escola de 1.º Ciclo (1.º ao 4.º ano) e Jardim de Infância (3-6 anos). Refeitório, ATL e apoios educativos.", "hours": null, "lat": 40.4032, "lon": -8.1285, "website": "https://www.escolas-santacombadao.pt", "sectionNum": 2, "sectionName": "Educação", "icon": "🎓", "color": "#3182CE", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Centro Escolar Sul (1.º Ciclo + JI) – Área: São João de Areias, Pinheiro de Ázere, Óvoa", "address": "Rua Principal – Cancela\n3440-452 São João de Areias", "phone": "232 880 532", "email": "aescd@escolas-santacombadao.pt", "description": "Escola de 1.º Ciclo e Jardim de Infância. Refeitório, ATL e apoios educativos.", "hours": null, "lat": 40.3901, "lon": -8.0755, "website": "https://www.escolas-santacombadao.pt", "sectionNum": 2, "sectionName": "Educação", "icon": "🎓", "color": "#3182CE", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Centro Escolar Norte (1.º Ciclo + JI) – Área: Treixedo, Nagozela, São Joaninho", "address": "Ramal do Treixedo – EN2\n3440-520 Treixedo", "phone": "232 880 531", "email": "aescd@escolas-santacombadao.pt", "description": "Escola de 1.º Ciclo e Jardim de Infância. Edifício temporariamente encerrado para obras de reabilitação; alunos integrados noutras escolas do Agrupamento.", "hours": null, "lat": 40.4325, "lon": -8.0982, "website": "https://www.escolas-santacombadao.pt", "sectionNum": 2, "sectionName": "Educação", "icon": "🎓", "color": "#3182CE", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "SCM Santa Comba Dão – Creche e Jardim de Infância", "address": "Quinta do Pereiro\n3440-393 Santa Comba Dão", "phone": "232 880 045", "email": "misericordia.scdao@gmail.com", "description": "Creche (0-3 anos) e Jardim de Infância (3-6 anos) da Santa Casa da Misericórdia. Com acordo de cooperação com a Segurança Social. Refeitório e transporte disponíveis.", "hours": null, "lat": 40.396224, "lon": -8.134662, "website": "https://www.scmscdao.pt/index.php/contactos", "sectionNum": 2, "sectionName": "Educação", "icon": "🎓", "color": "#3182CE", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Centro de Bem-Estar Social Prof. Oliveira e Costa – Creche", "address": "Rua Prof. Oliveira e Costa, 28\n3440-220 Pinheiro de Ázere", "phone": "232 899 075", "email": "centrooliveiracosta@sapo.pt", "description": "Creche para crianças dos 0 aos 3 anos, a servir a freguesia de Pinheiro de Ázere e concelhos limítrofes. Acordo com a Segurança Social.", "hours": null, "lat": 40.359398, "lon": -8.116142, "website": "https://cm-santacombadao.pt/menu/356/ipss-ou-equiparada", "sectionNum": 2, "sectionName": "Educação", "icon": "🎓", "color": "#3182CE", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Centro Paroquial de Bem-Estar Social do Vimieiro – Creche e Pré-Escolar", "address": "Av. da Escola Secundária\n3440-321 Santa Comba Dão", "phone": "232 892 374", "email": "cpbesvimieiro@gmail.com", "description": "Creche e Jardim de Infância geridos pela paróquia do Vimieiro, com acordo de cooperação com a Segurança Social.", "hours": null, "lat": 40.4075, "lon": -8.1298, "website": "https://cm-santacombadao.pt/menu/356/ipss-ou-equiparada", "sectionNum": 2, "sectionName": "Educação", "icon": "🎓", "color": "#3182CE", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Associação de Pais e EE do AESCD", "address": "Av. da Escola Secundária, 1\n3440-321 Santa Comba Dão", "phone": null, "email": "paisdesantacombadao@gmail.com", "description": "Representação e defesa dos interesses dos alunos e encarregados de educação do Agrupamento de Escolas de SCD.", "hours": null, "lat": 40.401022, "lon": -8.13157, "website": "https://www.escolas-santacombadao.pt", "sectionNum": 2, "sectionName": "Educação", "icon": "🎓", "color": "#3182CE", "coordNote": "Localização aproximada por localidade (Santa Comba Dão)."}, {"name": "APDEF – Associação de Pais de Deficientes Visuais", "address": "Santa Comba Dão", "phone": null, "email": null, "description": "Apoio a famílias de pessoas com deficiência visual. Articulação com o Agrupamento para inclusão escolar e social.", "hours": null, "lat": 40.401022, "lon": -8.13157, "website": "https://www.apdef.pt", "sectionNum": 2, "sectionName": "Educação", "icon": "🎓", "color": "#3182CE", "coordNote": "Localização aproximada por localidade (Santa Comba Dão)."}, {"name": "Santa Casa da Misericórdia de Santa Comba Dão (Sede / Secretaria Geral)", "address": "Quinta do Pereiro\n3440-393 Santa Comba Dão", "phone": "232 880 045", "email": "misericordia.scdao@gmail.com", "description": "IPSS fundada no séc. XV. Principais valências: Creche, Pré-Escolar, ERPI (Lar), Centro de Dia, SAD, UCCI (Cuidados Continuados), apoio RSI e Banco Alimentar. ~280 utentes/dia. Horário e contacto confirmados na página oficial de contactos.", "hours": "2.ª a 6.ª feira, 14h00–17h00", "lat": 40.396224, "lon": -8.134662, "website": "https://www.scmscdao.pt/index.php/contactos", "sectionNum": 3, "sectionName": "Ação Social e IPSS", "icon": "🤝", "color": "#38A169", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "SCM SCD – ERPI / Lar de Idosos (35 vagas)", "address": "Quinta do Pereiro\n3440-393 Santa Comba Dão", "phone": "232 880 045", "email": "misericordia.scdao@gmail.com", "description": "Estrutura Residencial para Pessoas Idosas com 35 vagas. Serviço 24h com enfermagem, médico, fisioterapia, animação sociocultural e apoio espiritual.", "hours": "Funcionamento permanente (24h)", "lat": 40.396224, "lon": -8.134662, "website": "https://www.scmscdao.pt/index.php/contactos", "sectionNum": 3, "sectionName": "Ação Social e IPSS", "icon": "🤝", "color": "#38A169", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "SCM SCD – Centro de Dia (35 vagas)", "address": "Quinta do Pereiro\n3440-393 Santa Comba Dão", "phone": "232 880 040", "email": "misericordia.scdao@gmail.com", "description": "Centro de Dia para idosos com 35 vagas. Serviços diurnos: refeições, higiene pessoal, animação e acompanhamento social. Transporte de utentes.", "hours": null, "lat": 40.396224, "lon": -8.134662, "website": "https://www.scmscdao.pt", "sectionNum": 3, "sectionName": "Ação Social e IPSS", "icon": "🤝", "color": "#38A169", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "SCM SCD – SAD – Serviço de Apoio Domiciliário", "address": "Quinta do Pereiro\n3440-393 Santa Comba Dão", "phone": "232 880 040", "email": "misericordia.scdao@gmail.com", "description": "Apoio domiciliário a idosos e pessoas com dependência: higiene, alimentação, medicação, tratamento de roupa e companhia. Cobertura em todo o concelho.", "hours": null, "lat": 40.396224, "lon": -8.134662, "website": "https://www.scmscdao.pt", "sectionNum": 3, "sectionName": "Ação Social e IPSS", "icon": "🤝", "color": "#38A169", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "SCM SCD – UCCI – Unidade de Cuidados Continuados (16 camas MDR + 16 camas LDMP)", "address": "Quinta do Pereiro\n3440-393 Santa Comba Dão", "phone": "232 880 865", "email": "misericordia.scdao@gmail.com", "description": "Unidade de internamento da RNCCI. 16 camas de Média Duração e Reabilitação e 16 camas de Longa Duração e Manutenção. Referenciação via Hospital ou Centro de Saúde.", "hours": "Funcionamento permanente (internamento)", "lat": 40.396224, "lon": -8.134662, "website": "https://www.scmscdao.pt/index.php/contactos", "sectionNum": 3, "sectionName": "Ação Social e IPSS", "icon": "🤝", "color": "#38A169", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Centro Social e Paroquial de São Joaninho (Sede / Secretaria)", "address": "Rua Direita, 34\n3440-080 São Joaninho", "phone": "232 899 090", "email": null, "description": "IPSS da freguesia de São Joaninho. Valências: ERPI (80 vagas), Centro de Dia e SAD.", "hours": null, "lat": 40.449649, "lon": -8.123149, "website": "https://www.lardesaojoaninho.pt/index.php/contactos", "sectionNum": 3, "sectionName": "Ação Social e IPSS", "icon": "🤝", "color": "#38A169", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "CSP São Joaninho – ERPI / Lar de Idosos (80 vagas)", "address": "Rua Direita, 34\n3440-080 São Joaninho", "phone": "232 899 090", "email": null, "description": "ERPI com 80 vagas em instalações recentes. Equipa completa: enfermeiros, médico, fisioterapeuta, psicólogo, assistente social e animadores. Quartos individuais e duplos.", "hours": null, "lat": 40.449649, "lon": -8.123149, "website": "https://www.lardesaojoaninho.pt/index.php/contactos", "sectionNum": 3, "sectionName": "Ação Social e IPSS", "icon": "🤝", "color": "#38A169", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "CSP São Joaninho – Centro de Dia", "address": "Rua Direita, 34\n3440-080 São Joaninho", "phone": "232 899 090", "email": null, "description": "Centro de Dia para idosos da freguesia e concelhos vizinhos. Animação sociocultural, refeições, higiene e acompanhamento social.", "hours": null, "lat": 40.449649, "lon": -8.123149, "website": "https://www.lardesaojoaninho.pt/index.php/contactos", "sectionNum": 3, "sectionName": "Ação Social e IPSS", "icon": "🤝", "color": "#38A169", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "CSP São Joaninho – SAD", "address": "Rua Direita, 34\n3440-080 São Joaninho", "phone": "232 899 090", "email": null, "description": "Serviço de Apoio Domiciliário a idosos e pessoas com dependência que residem na sua habitação.", "hours": null, "lat": 40.449649, "lon": -8.123149, "website": "https://www.lardesaojoaninho.pt/index.php/contactos", "sectionNum": 3, "sectionName": "Ação Social e IPSS", "icon": "🤝", "color": "#38A169", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Centro Social Paroquial de São João de Areias (Sede / Secretaria)", "address": "Rua Prof. Senra\n3440-465 São João de Areias", "phone": "232 899 050", "email": "saojoaoareiasipss@sapo.pt", "description": "IPSS fundada em 1997. ~100 utentes diários, 44 colaboradores. Valências: ERPI, Centro de Dia e SAD.", "hours": null, "lat": 40.394287, "lon": -8.078012, "website": "https://www.laridosos.net/listings/centro-social-da-paroquia-de-sao-joao-de-areias", "sectionNum": 3, "sectionName": "Ação Social e IPSS", "icon": "🤝", "color": "#38A169", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "CSP São João de Areias – ERPI / Lar de Idosos", "address": "Rua Prof. Senra\n3440-465 São João de Areias", "phone": "232 899 050", "email": "saojoaoareiasipss@sapo.pt", "description": "Estrutura Residencial para Pessoas Idosas. Alojamento permanente com apoio de enfermagem, fisioterapia, animação e assistência social.", "hours": "Funcionamento permanente (24h)", "lat": 40.394287, "lon": -8.078012, "website": "https://www.laridosos.net/listings/centro-social-da-paroquia-de-sao-joao-de-areias", "sectionNum": 3, "sectionName": "Ação Social e IPSS", "icon": "🤝", "color": "#38A169", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "CSP São João de Areias – Centro de Dia", "address": "Rua Prof. Senra\n3440-465 São João de Areias", "phone": "232 899 050", "email": "saojoaoareiasipss@sapo.pt", "description": "Centro de Dia para idosos. Refeições, higiene pessoal, animação sociocultural e transporte de utentes.", "hours": null, "lat": 40.394287, "lon": -8.078012, "website": "https://www.laridosos.net/listings/centro-social-da-paroquia-de-sao-joao-de-areias", "sectionNum": 3, "sectionName": "Ação Social e IPSS", "icon": "🤝", "color": "#38A169", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "CSP São João de Areias – SAD", "address": "Rua Prof. Senra\n3440-465 São João de Areias", "phone": "232 899 050", "email": "saojoaoareiasipss@sapo.pt", "description": "Serviço de Apoio Domiciliário a idosos e pessoas com dependência na sua residência.", "hours": null, "lat": 40.394287, "lon": -8.078012, "website": "https://cm-santacombadao.pt/menu/356/ipss-ou-equiparada", "sectionNum": 3, "sectionName": "Ação Social e IPSS", "icon": "🤝", "color": "#38A169", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Centro Social e Paroquial do Couto do Mosteiro (Sede / Secretaria)", "address": "Lg. José Gomes Aveiro, 1 – Outeiro\n3440-130 Couto do Mosteiro", "phone": "232 881 600 / 969 703 994", "email": "geral@cspcm.pt", "description": "IPSS fundada em 1995. Valências: Centro de Dia e SAD. NIF (consignação IRS): 503449482.", "hours": null, "lat": 40.422238, "lon": -8.139241, "website": "https://www.cspcm.pt", "sectionNum": 3, "sectionName": "Ação Social e IPSS", "icon": "🤝", "color": "#38A169", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "CSP Couto do Mosteiro – Centro de Dia", "address": "Lg. José Gomes Aveiro, 1 – Outeiro\n3440-130 Couto do Mosteiro", "phone": "232 881 600", "email": "geral@cspcm.pt", "description": "Centro de Dia para idosos da União de Freguesias SCD/Couto do Mosteiro. Cuidados de enfermagem, refeições e animação sociocultural.", "hours": null, "lat": 40.422238, "lon": -8.139241, "website": "https://www.cspcm.pt", "sectionNum": 3, "sectionName": "Ação Social e IPSS", "icon": "🤝", "color": "#38A169", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "CSP Couto do Mosteiro – SAD", "address": "Lg. José Gomes Aveiro, 1 – Outeiro\n3440-130 Couto do Mosteiro", "phone": "232 881 600 / 969 703 994", "email": "geral@cspcm.pt", "description": "Serviço de Apoio Domiciliário a idosos e pessoas dependentes de Couto do Mosteiro e área envolvente.", "hours": null, "lat": 40.422238, "lon": -8.139241, "website": "https://www.cspcm.pt", "sectionNum": 3, "sectionName": "Ação Social e IPSS", "icon": "🤝", "color": "#38A169", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "APPACDM Viseu – Delegação Santa Comba Dão", "address": "Rua da Escola – Vila Pouca\n3440-111 São Joaninho", "phone": "232 421 040 (sede Viseu)", "email": "appacdm@appacdmviseu.pt", "description": "Apoio a pessoas com deficiência intelectual e multideficiência. Centro de Atividades Ocupacionais (CAO) e apoio domiciliário. Encaminhamento via Seg. Social ou CM.", "hours": null, "lat": 40.435257, "lon": -8.118218, "website": "https://www.appacdmviseu.pt", "sectionNum": 3, "sectionName": "Ação Social e IPSS", "icon": "🤝", "color": "#38A169", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "CM Santa Comba Dão – Divisão de Ação Social", "address": "Largo do Município, 13\n3440-337 Santa Comba Dão", "phone": "232 880 500", "email": "acaosocial@cm-santacombadao.pt", "description": "Atendimento social municipal, apoio RSI, banco de ajudas técnicas, apoio alimentar de emergência e encaminhamento para respostas sociais do concelho.", "hours": null, "lat": 40.396711, "lon": -8.132704, "website": "https://cm-santacombadao.pt/menu/375/acao-social", "sectionNum": 3, "sectionName": "Ação Social e IPSS", "icon": "🤝", "color": "#38A169", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Instituto da Segurança Social – NLAS Santa Comba Dão (Núcleo Local de Ação Social)", "address": "Largo do Município, 13\n3440-337 Santa Comba Dão (atendimento integrado na CM)", "phone": "300 502 502 (linha nacional)", "email": null, "description": "Prestações sociais (RSI, abono, pensões), cooperação com IPSS, acompanhamento de famílias vulneráveis e gestão de acordos de cooperação.", "hours": null, "lat": 40.396711, "lon": -8.132704, "website": "https://www.seg-social.pt/conheca-a-seguranca-social/organizacao-da-seguranca-social/servicos-locais/centros-distritais/viseu", "sectionNum": 3, "sectionName": "Ação Social e IPSS", "icon": "🤝", "color": "#38A169", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "GNR – Posto Territorial de Santa Comba Dão", "address": "Av. da Escola Secundária, 11\n3440-321 Santa Comba Dão", "phone": "232 880 250", "email": "ct.vis.dscd.pscd@gnr.pt", "description": "Ordem pública, segurança rodoviária, policiamento de proximidade e investigação criminal. Programas: Escola Segura, Idosos em Segurança, Apoio 65 e Violência Doméstica.", "hours": null, "lat": 40.409528, "lon": -8.129129, "website": "https://www.gnr.pt/MVC_GNR/UnEnderecos/Details/20180655", "sectionNum": 4, "sectionName": "Segurança e Proteção", "icon": "🚓", "color": "#D69E2E", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Bombeiros Voluntários de Santa Comba Dão", "address": "Av. Dr. Sá Carneiro\n3440-324 Santa Comba Dão", "phone": "232 881 342", "email": "bvscdao.comando@gmail.com", "description": "Emergência pré-hospitalar (112), combate a incêndios florestais e urbanos, proteção civil, transporte de doentes e ações de sensibilização à comunidade.", "hours": null, "lat": 40.3972, "lon": -8.1332, "website": "https://www.bvscdao.pt", "sectionNum": 4, "sectionName": "Segurança e Proteção", "icon": "🚓", "color": "#D69E2E", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "CPCJ – Comissão de Proteção de Crianças e Jovens", "address": "Rua Pinheiro de Ázere, 6\n3440-391 Santa Comba Dão", "phone": "232 880 548", "email": "cpcj@cm-santacombadao.pt", "description": "Promoção e proteção dos direitos das crianças e jovens em risco. Intervém em situações de maus tratos, negligência, abandono escolar e exposição a violência doméstica.", "hours": null, "lat": 40.396711, "lon": -8.132704, "website": "https://cm-santacombadao.pt/menu/170/comissao-de-protecao-de-criancas-e-jovens-de-santa", "sectionNum": 4, "sectionName": "Segurança e Proteção", "icon": "🚓", "color": "#D69E2E", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "GIP – Gabinete de Inserção Profissional (Câmara Municipal de Santa Comba Dão)", "address": "Avenida General Humberto Delgado, 19\n3440-325 Santa Comba Dão", "phone": "232 880 500", "email": "geral@cm-santacombadao.pt", "description": "Apoio à procura de emprego: CV, orientação profissional, divulgação de ofertas e articulação com o IEFP", "hours": "2.ª e 3.ª feira, 9h00–16h00; 4.ª feira, 9h00–12h30", "lat": 40.3995, "lon": -8.1298, "website": "https://cm-santacombadao.pt/menu/634/horarios-de-atendimento", "sectionNum": 5, "sectionName": "Emprego e Formação", "icon": "💼", "color": "#805AD5", "coordNote": "Localização ajustada pelo endereço do horário de atendimento."}, {"name": "IEFP – Serviço de Emprego de Tondela (Centro de Emprego Dão-Lafões – área de abrangência: SCD)", "address": "Praceta Teófilo da Cruz\n3460-589 Tondela", "phone": "232 093 920", "email": "se.tondela@iefp.pt", "description": "Centro de Emprego com competência territorial sobre o concelho de SCD. Registo de desemprego, ofertas de emprego, medidas de apoio ao empregador, formação profissional, estágios e apoios ao empreendedorismo.", "hours": null, "lat": 40.51665, "lon": -8.08226, "website": "https://www.iefp.pt/centroemprego?id=275095", "sectionNum": 5, "sectionName": "Emprego e Formação", "icon": "💼", "color": "#805AD5", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Câmara Municipal de Santa Comba Dão", "address": "Largo do Município, 13\n3440-337 Santa Comba Dão", "phone": "232 880 500", "email": "geral@cm-santacombadao.pt", "description": "Órgão executivo do município. Serviços: Urbanismo, Ação Social, Educação, Cultura, Desporto, Ambiente, GIP, Proteção Civil e Fiscalização", "hours": "2.ª a 6.ª feira, 9h00–16h00", "lat": 40.396711, "lon": -8.132704, "website": "https://cm-santacombadao.pt/menu/634/horarios-de-atendimento", "sectionNum": 6, "sectionName": "Autarquia e Serviços Públicos", "icon": "🏛️", "color": "#2C7A7B", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "União de Freguesias de SCD e Couto do Mosteiro (Sede – Santa Comba Dão)", "address": "Largo Dr. Salazar, 2\n3440-340 Santa Comba Dão", "phone": "232 880 530", "email": "jfscdao@gmail.com", "description": "Serviços de proximidade para SCD e Couto do Mosteiro: certidões, atestados, registo civil, apoios locais e gestão de espaços públicos. Fax: 232 880 539.", "hours": null, "lat": 40.396768, "lon": -8.130845, "website": "https://cm-santacombadao.pt/menu/308/uniao-de-freguesias-de-santa-comba-dao-e-couto-do-", "sectionNum": 6, "sectionName": "Autarquia e Serviços Públicos", "icon": "🏛️", "color": "#2C7A7B", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "União de Freguesias de SCD e Couto do Mosteiro (Posto – Couto do Mosteiro)", "address": "Lg. José Gomes Aveiro – Outeiro\n3440-130 Couto do Mosteiro", "phone": "232 880 530", "email": "jfscdao@gmail.com", "description": "Posto de atendimento da União de Freguesias. Atendimento ao público às quartas-feiras das 13h30 às 17h00.", "hours": null, "lat": 40.422238, "lon": -8.139241, "website": "https://cm-santacombadao.pt/menu/308/uniao-de-freguesias-de-santa-comba-dao-e-couto-do-", "sectionNum": 6, "sectionName": "Autarquia e Serviços Públicos", "icon": "🏛️", "color": "#2C7A7B", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Junta de Freguesia de São Joaninho", "address": "Largo da Autarquia, 16\n3440-069 São Joaninho", "phone": "232 891 197", "email": "geral@jf-saojoaninho.pt", "description": "Serviços administrativos e de proximidade para a população da freguesia de São Joaninho. Fax: 232 890 662.", "hours": null, "lat": 40.447694, "lon": -8.125295, "website": "https://cm-santacombadao.pt/menu/305/freguesia-de-sao-joaninho", "sectionNum": 6, "sectionName": "Autarquia e Serviços Públicos", "icon": "🏛️", "color": "#2C7A7B", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Junta de Freguesia de São João de Areias", "address": "Lg. António Rodrigues Miranda\n3440-465 São João de Areias", "phone": "232 891 354", "email": "fsjareias@hotmail.com", "description": "Serviços administrativos e de proximidade para a população da freguesia de São João de Areias.", "hours": null, "lat": 40.388301, "lon": -8.068971, "website": "https://cm-santacombadao.pt/menu/744/freguesia-de-sao-joao-de-areias", "sectionNum": 6, "sectionName": "Autarquia e Serviços Públicos", "icon": "🏛️", "color": "#2C7A7B", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "União de Freguesias de Treixedo e Nagozela (Posto – Treixedo)", "address": "Rua Outeiro de Cima\n3440-548 Treixedo", "phone": "232 890 938 / 918 152 229", "email": "uftreixedonagozela@sapo.pt", "description": "", "hours": "2.ª a 6.ª (exceto 5.ª): 14h–17h. Atendimento executivo: sexta-feira, 19h–20h", "lat": 40.432216, "lon": -8.096602, "website": "https://cm-santacombadao.pt/menu/309/uniao-de-freguesias-de-treixedo-e-nagozela", "sectionNum": 6, "sectionName": "Autarquia e Serviços Públicos", "icon": "🏛️", "color": "#2C7A7B", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "União de Freguesias de Treixedo e Nagozela (Posto – Nagozela)", "address": "Largo do Milénio, 1\n3440-640 Nagozela SCD", "phone": "232 890 758 / 965 662 437", "email": "uftreixedonagozela@sapo.pt", "description": "", "hours": "2.ª a 6.ª (exceto 4.ª): 9h–12h. Atendimento executivo: segunda-feira, 19h–20h", "lat": 40.4375, "lon": -8.089, "website": "https://cm-santacombadao.pt/menu/309/uniao-de-freguesias-de-treixedo-e-nagozela", "sectionNum": 6, "sectionName": "Autarquia e Serviços Públicos", "icon": "🏛️", "color": "#2C7A7B", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Junta de Freguesia de Pinheiro de Ázere", "address": "Rua da Escola, 1\n3440-198 Pinheiro de Ázere", "phone": "232 891 649 / 965 483 585", "email": "juntapinheiro@hotmail.com", "description": "Serviços administrativos e de proximidade para a população da freguesia de Pinheiro de Ázere. Sede única (sem posto separado).", "hours": null, "lat": 40.361887, "lon": -8.116537, "website": "https://cm-santacombadao.pt/menu/304/freguesia-de-pinheiro-de-azere", "sectionNum": 6, "sectionName": "Autarquia e Serviços Públicos", "icon": "🏛️", "color": "#2C7A7B", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "União de Freguesias de Óvoa e Vimieiro (Posto – Óvoa)", "address": "Rua Corrente, 10\n3440-012 Óvoa SCD", "phone": "232 891 152", "email": "freguesiaovoavimieiro@sapo.pt", "description": "", "hours": "terça-feira, 19h30–21h00. Serviços administrativos e de proximidade para as localidades de Óvoa e Vimieiro", "lat": 40.380082, "lon": -8.130465, "website": "https://cm-santacombadao.pt/menu/307/uniao-de-freguesias-de-ovoa-e-vimieiro", "sectionNum": 6, "sectionName": "Autarquia e Serviços Públicos", "icon": "🏛️", "color": "#2C7A7B", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "União de Freguesias de Óvoa e Vimieiro (Posto – Vimieiro)", "address": "Rua Dr. António Perestrelo Botelheiro, 8\n3440-613 Vimieiro SCD", "phone": "232 891 180", "email": "freguesiaovoavimieiro@sapo.pt", "description": "", "hours": "quinta-feira, 20h30–22h00. Atendimento permanente (Ponto CTT): 2.ª a 6.ª, 9h–12h / 13h30–17h30", "lat": 40.4092, "lon": -8.1278, "website": "https://cm-santacombadao.pt/menu/307/uniao-de-freguesias-de-ovoa-e-vimieiro", "sectionNum": 6, "sectionName": "Autarquia e Serviços Públicos", "icon": "🏛️", "color": "#2C7A7B", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Espaço do Cidadão de Santa Comba Dão", "address": "Lg. Eng. Urbano\n3440-337 Santa Comba Dão", "phone": "232 880 500", "email": "geral@cm-santacombadao.pt", "description": "Balcão único de serviços públicos: Finanças, Segurança Social, Cartão de Cidadão, Registo Civil, Emprego, IRN e outros. Atendimento presencial com marcação prévia.", "hours": null, "lat": 40.396551, "lon": -8.131843, "website": "https://www.espaco-cidadao.pt", "sectionNum": 6, "sectionName": "Autarquia e Serviços Públicos", "icon": "🏛️", "color": "#2C7A7B", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Casa da Cultura de Santa Comba Dão", "address": "Av. de Santo Estevão\n3440-337 Santa Comba Dão", "phone": "232 880 500", "email": "geral@cm-santacombadao.pt", "description": "Espaço de programação cultural: teatro, cinema, exposições, conferências e eventos comunitários. Gerida pela CM SCD.", "hours": null, "lat": 40.398714, "lon": -8.130316, "website": "https://www.ccsantacombadao.com", "sectionNum": 7, "sectionName": "Associativismo, Cultura e Desporto", "icon": "🎭", "color": "#DD6B20", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Biblioteca Municipal Alves Mateus", "address": "Rua Santa Columba\n3440-337 Santa Comba Dão", "phone": "232 880 500", "email": "biblioteca.alvesmateus@cm-santacombadao.pt", "description": "Leitura presencial e domiciliária, acesso à internet, atividades de promoção da leitura, hora do conto e apoio ao estudo", "hours": "2.ª a 6.ª feira, 9h30–17h00 (agosto: 9h30–12h30 / 13h30–16h00)", "lat": 40.396225, "lon": -8.130333, "website": "https://cm-santacombadao.pt/menu/185/biblioteca-municipal", "sectionNum": 7, "sectionName": "Associativismo, Cultura e Desporto", "icon": "🎭", "color": "#DD6B20", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Grupo Desportivo Santacombadense (GDS)", "address": "Rua Dr. Estevão de Faria\n3440-371 Santa Comba Dão", "phone": "232 880 580", "email": "gdsantacombadense@gmail.com", "description": "Principal clube desportivo do concelho. Modalidades: futebol, natação e atletismo. Gere as Piscinas Municipais de SCD.", "hours": null, "lat": 40.395584, "lon": -8.13966, "website": "https://gdsantacombadense.pt", "sectionNum": 7, "sectionName": "Associativismo, Cultura e Desporto", "icon": "🎭", "color": "#DD6B20", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Filarmónica de Santa Comba Dão", "address": "Santa Comba Dão", "phone": null, "email": null, "description": "Banda filarmónica com atividade regular. Formação musical de jovens e participação em festas, cortejos e eventos concelhios.", "hours": null, "lat": 40.401022, "lon": -8.13157, "website": "https://www.cm-santacombadao.pt/cultura-e-turismo", "sectionNum": 7, "sectionName": "Associativismo, Cultura e Desporto", "icon": "🎭", "color": "#DD6B20", "coordNote": "Localização aproximada por localidade (Santa Comba Dão)."}, {"name": "Ciclo Clube Pedais do Dão", "address": "Santa Comba Dão", "phone": null, "email": null, "description": "Clube de ciclismo. Organiza provas regionais e atividades de promoção do ciclismo na Ecopista do Dão.", "hours": null, "lat": 40.401022, "lon": -8.13157, "website": "https://www.cm-santacombadao.pt/desporto-e-lazer", "sectionNum": 7, "sectionName": "Associativismo, Cultura e Desporto", "icon": "🎭", "color": "#DD6B20", "coordNote": "Localização aproximada por localidade (Santa Comba Dão)."}, {"name": "CNE – Agrupamento 306 (Escuteiros SCD)", "address": "Santa Comba Dão", "phone": null, "email": null, "description": "Movimento escutista com atividades de educação não-formal, voluntariado e formação de carácter para crianças e jovens.", "hours": null, "lat": 40.401022, "lon": -8.13157, "website": "https://www.cne-escuteiros.pt", "sectionNum": 7, "sectionName": "Associativismo, Cultura e Desporto", "icon": "🎭", "color": "#DD6B20", "coordNote": "Localização aproximada por localidade (Santa Comba Dão)."}, {"name": "Casa do Povo de São Joaninho", "address": "São Joaninho\n3440-080 Santa Comba Dão", "phone": null, "email": null, "description": "Associação cultural e recreativa da freguesia de São Joaninho. Festas, convívios e apoio à comunidade local.", "hours": null, "lat": 40.444864, "lon": -8.119187, "website": "https://www.cm-santacombadao.pt/municipio/associativismo", "sectionNum": 7, "sectionName": "Associativismo, Cultura e Desporto", "icon": "🎭", "color": "#DD6B20", "coordNote": "Localização aproximada por localidade (São Joaninho)."}, {"name": "CCRD Vimieiro", "address": "Vimieiro\n3440-607 Santa Comba Dão", "phone": null, "email": null, "description": "Centro Cultural e Recreativo do Vimieiro. Atividades culturais, desportivas e de lazer para a comunidade.", "hours": null, "lat": 40.396977, "lon": -8.124128, "website": "https://www.cm-santacombadao.pt/municipio/associativismo", "sectionNum": 7, "sectionName": "Associativismo, Cultura e Desporto", "icon": "🎭", "color": "#DD6B20", "coordNote": "Localização aproximada por localidade (Vimieiro)."}, {"name": "CCRD Rojão Grande", "address": "Rojão Grande – Vimieiro\n3440-607 Santa Comba Dão", "phone": null, "email": null, "description": "Centro Cultural, Recreativo e Desportivo de Rojão Grande. Festas e eventos locais.", "hours": null, "lat": 40.384904, "lon": -8.104073, "website": "https://www.cm-santacombadao.pt/municipio/associativismo", "sectionNum": 7, "sectionName": "Associativismo, Cultura e Desporto", "icon": "🎭", "color": "#DD6B20", "coordNote": "Localização aproximada por localidade (Rojão Grande)."}, {"name": "Grupo Desportivo Treixedense", "address": "Treixedo\n3440-520 Santa Comba Dão", "phone": null, "email": null, "description": "Associação desportiva e recreativa das freguesias de Treixedo e Nagozela.", "hours": null, "lat": 40.434072, "lon": -8.094601, "website": "https://www.cm-santacombadao.pt/municipio/associativismo", "sectionNum": 7, "sectionName": "Associativismo, Cultura e Desporto", "icon": "🎭", "color": "#DD6B20", "coordNote": "Localização aproximada por localidade (Treixedo)."}, {"name": "Associação de Estudos do Baixo Dão (AEBD)", "address": "Santa Comba Dão", "phone": null, "email": null, "description": "Associação dedicada ao estudo e promoção do património histórico, etnográfico e cultural da região do Baixo Dão.", "hours": null, "lat": 40.401022, "lon": -8.13157, "website": "https://www.cm-santacombadao.pt/municipio/associativismo", "sectionNum": 7, "sectionName": "Associativismo, Cultura e Desporto", "icon": "🎭", "color": "#DD6B20", "coordNote": "Localização aproximada por localidade (Santa Comba Dão)."}, {"name": "CMAD – Clube de Música e Arte do Dão (Casa da Cultura)", "address": "Av. de Santo Estevão\n3440-337 Santa Comba Dão", "phone": null, "email": null, "description": "Escola de música, concertos e atividades culturais para todas as idades", "hours": "2.ª a 5.ª feira, 9h–20h30; 6.ª feira, 12h30–20h30; Sábado, 9h–14h30", "lat": 40.3987, "lon": -8.1304, "website": "https://cm-santacombadao.pt/menu/634/horarios-de-atendimento-ao-publico", "sectionNum": 7, "sectionName": "Associativismo, Cultura e Desporto", "icon": "🎭", "color": "#DD6B20", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "ADICES – Associação de Desenvolvimento Local", "address": "Av. General Humberto Delgado, 19\n3440-325 Santa Comba Dão", "phone": "232 880 080", "email": "adices@adices.pt", "description": "Associação de Desenvolvimento Local. Promove o desenvolvimento integrado do território através de iniciativas nas áreas dos recursos humanos, formação, ambiente, igualdade, turismo e apoio às atividades produtivas. Território de intervenção: SCD, Tondela, Mortágua, Carregal do Sal e Águeda.", "hours": null, "lat": 40.3995, "lon": -8.1298, "website": "https://www.adices.pt", "sectionNum": 7, "sectionName": "Associativismo, Cultura e Desporto", "icon": "🎭", "color": "#DD6B20", "coordNote": "Localização com coordenadas do mapeamento."}, {"name": "Associação Mãos Unidas Padre Damião", "address": "Santa Comba Dão", "phone": null, "email": null, "description": "Associação humanitária de solidariedade social e cooperação para o desenvolvimento internacional e local.", "hours": null, "lat": 40.401022, "lon": -8.13157, "website": "https://www.cm-santacombadao.pt/municipio/associativismo", "sectionNum": 7, "sectionName": "Associativismo, Cultura e Desporto", "icon": "🎭", "color": "#DD6B20", "coordNote": "Localização aproximada por localidade (Santa Comba Dão)."}];
+
+const SECTIONS = [
+  {num:0, name:'Todos', icon:'🗂️', color:'#0f766e'},
+  {num:1, name:'Saúde', icon:'🏥', color:'#E53E3E'},
+  {num:2, name:'Educação', icon:'🎓', color:'#3182CE'},
+  {num:3, name:'Ação Social / IPSS', icon:'🤝', color:'#38A169'},
+  {num:4, name:'Segurança e Proteção', icon:'🚓', color:'#D69E2E'},
+  {num:5, name:'Emprego / Formação', icon:'💼', color:'#805AD5'},
+  {num:6, name:'Autarquia / Serviços Públicos', icon:'🏛️', color:'#2C7A7B'},
+  {num:7, name:'Cultura / Desporto / Associações', icon:'🎭', color:'#DD6B20'}
+];
+
+const map = L.map('map', {zoomControl:true}).setView([40.4010, -8.1316], 12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '&copy; OpenStreetMap'
+}).addTo(map);
+
+let activeSections = new Set([1,2,3,4,5,6,7]);
+let searchTerm = '';
+let markers = [];
+let selectedEntity = null;
+
+function markerIcon(entity) {
+  const html = `<div class="marker-pin" style="background:${entity.color}"><span>${entity.icon}</span></div>`;
+  return L.divIcon({
+    className: '',
+    html,
+    iconSize: [34,34],
+    iconAnchor: [10,32],
+    popupAnchor: [6,-26]
+  });
+}
+
+function formatLink(url, text) {
+  if(!url) return '<span style="color:#64748b">Sem website confirmado</span>';
+  return `<a href="${url}" target="_blank" rel="noopener noreferrer">${text || url.replace(/^https?:\/\//,'')}</a>`;
+}
+
+function googleMapsUrl(entity) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(entity.address.replace(/\n/g, ', '))}`;
+}
+
+function renderInfo(entity) {
+  selectedEntity = entity;
+  document.getElementById('info-title').textContent = `${entity.icon} ${entity.name}`;
+  document.getElementById('info-section').textContent = entity.sectionName;
+  const body = [];
+  if(entity.hours) {
+    body.push(`<div class="card hours-box"><div class="label">Horário</div><div class="value">${entity.hours}</div></div>`);
+  }
+  body.push(`<div class="card"><div class="label">Morada</div><div class="value">${entity.address}</div><div style="margin-top:10px"><a class="maps-btn" href="${googleMapsUrl(entity)}" target="_blank" rel="noopener noreferrer">Abrir no Google Maps</a></div></div>`);
+  const contactBits = [];
+  if(entity.phone) contactBits.push(`<div><strong>Telefone:</strong> ${entity.phone}</div>`);
+  if(entity.email) contactBits.push(`<div><strong>Email:</strong> <a href="mailto:${entity.email}">${entity.email}</a></div>`);
+  contactBits.push(`<div><strong>Website:</strong> ${formatLink(entity.website)}</div>`);
+  body.push(`<div class="card"><div class="label">Contacto rápido</div><div class="value">${contactBits.join('')}</div></div>`);
+  body.push(`<div class="card"><div class="label">Descrição</div><div class="value">${entity.description || 'Sem descrição adicional.'}</div></div>`);
+  body.push(`<div class="card"><div class="label">Localização no mapa</div><div class="value">${entity.coordNote}</div></div>`);
+  if(!entity.hours) {
+    body.push(`<div class="card"><div class="label">Nota</div><div class="value">Horário não confirmado publicamente no mapeamento. Usa o telefone, email ou website para confirmar antes de te deslocares.</div></div>`);
+  }
+  if(!entity.website) {
+    body.push(`<div class="card"><div class="label">Sem website confirmado</div><div class="value">Nesta entidade a ficha privilegia o contacto direto. A informação essencial está na morada, telefone e email.</div></div>`);
+  }
+  document.getElementById('info-body').innerHTML = body.join('');
+  document.getElementById('info-panel').classList.add('open');
+}
+
+function closeInfo() {
+  document.getElementById('info-panel').classList.remove('open');
+}
+
+document.getElementById('info-close').addEventListener('click', closeInfo);
+
+function matches(entity) {
+  const secOk = activeSections.has(entity.sectionNum);
+  if(!secOk) return false;
+  const q = searchTerm.trim().toLowerCase();
+  if(!q) return true;
+  const hay = [entity.name, entity.address, entity.description, entity.sectionName, entity.phone, entity.email, entity.hours]
+    .filter(Boolean).join(' ').toLowerCase();
+  return hay.includes(q);
+}
+
+function filteredEntities() {
+  return ENTITIES.filter(matches).sort((a,b) => a.sectionNum - b.sectionNum || a.name.localeCompare(b.name,'pt'));
+}
+
+function renderList() {
+  const list = document.getElementById('list');
+  const visible = filteredEntities();
+  list.innerHTML = visible.map((e,idx) => `
+    <div class="item" data-idx="${idx}">
+      <div class="item-title"><span class="emoji">${e.icon}</span><span>${e.name}</span></div>
+      <div class="item-meta">${e.sectionName} · ${e.address.replace(/\n/g, ' · ')}</div>
+      ${e.hours ? `<div class="item-hours">🕒 ${e.hours}</div>` : ''}
+    </div>
+  `).join('');
+  [...list.querySelectorAll('.item')].forEach((el,i) => {
+    el.addEventListener('click', () => {
+      const entity = visible[i];
+      renderInfo(entity);
+      map.flyTo([entity.lat, entity.lon], 16, {duration:.6});
+      const marker = markers.find(m => m.entity.name === entity.name);
+      if(marker) marker.openPopup();
+    });
+  });
+  document.getElementById('count-bar').textContent = `${visible.length} recurso(s) visível(eis) · ${ENTITIES.length} no total`;
+}
+
+function renderMarkers() {
+  markers.forEach(m => map.removeLayer(m));
+  markers = [];
+  const visible = filteredEntities();
+  visible.forEach(entity => {
+    const popup = `
+      <div class="popup-title">${entity.icon} ${entity.name}</div>
+      <div class="popup-meta">${entity.sectionName}<br>${entity.address.replace(/\n/g,' · ')}</div>
+      ${entity.hours ? `<div class="popup-hours">🕒 ${entity.hours}</div>` : ''}
+    `;
+    const marker = L.marker([entity.lat, entity.lon], {icon: markerIcon(entity)}).addTo(map).bindPopup(popup);
+    marker.entity = entity;
+    marker.on('click', () => renderInfo(entity));
+    markers.push(marker);
+  });
+}
+
+function fitToVisible() {
+  const visible = filteredEntities();
+  if(!visible.length) return;
+  if(visible.length === 1) {
+    map.setView([visible[0].lat, visible[0].lon], 15);
+    return;
+  }
+  const bounds = L.latLngBounds(visible.map(e => [e.lat, e.lon]));
+  map.fitBounds(bounds.pad(0.15));
+}
+
+function renderFilters() {
+  const wrap = document.getElementById('filters');
+  wrap.innerHTML = SECTIONS.map(s => {
+    const active = s.num === 0 ? activeSections.size === 7 : activeSections.has(s.num);
+    return `<span class="chip ${active ? 'active' : ''}" data-sec="${s.num}" style="${active ? `background:${s.color};border-color:${s.color};` : ''}">${s.num===0 ? 'Todos' : s.icon + ' ' + s.name}</span>`;
+  }).join('');
+  [...wrap.querySelectorAll('.chip')].forEach(chip => {
+    chip.addEventListener('click', () => {
+      const sec = Number(chip.dataset.sec);
+      if(sec === 0) {
+        activeSections = new Set([1,2,3,4,5,6,7]);
+      } else {
+        if(activeSections.has(sec)) activeSections.delete(sec); else activeSections.add(sec);
+        if(activeSections.size === 0) activeSections = new Set([sec]);
+      }
+      rerender(true);
+    });
+  });
+}
+
+function rerender(adjustMap=false) {
+  renderFilters();
+  renderList();
+  renderMarkers();
+  if(adjustMap) fitToVisible();
+}
+
+document.getElementById('search').addEventListener('input', e => {
+  searchTerm = e.target.value;
+  rerender(false);
+});
+
+rerender(true);
+</script>
+</body>
+</html>
